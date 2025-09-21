@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BBS论坛{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#FF7D00',
+                        dark: '#1D2129',
+                        light: '#F2F3F5'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+            }
+            .text-balance {
+                text-wrap: balance;
+            }
+            .stat-card {
+                @apply bg-white rounded-xl shadow-sm p-4 flex items-center space-x-4 card-hover;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 text-dark min-h-screen">
+    <!-- 导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-all duration-300">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <a href="{{ url_for('index') }}" class="text-2xl font-bold text-primary flex items-center">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>
+                        <span>BBS论坛</span>
+                    </a>
+                </div>
+
+                <!-- 中间导航链接 -->
+                <nav class="hidden md:flex items-center space-x-8">
+                    <a href="{{ url_for('index') }}" class="text-primary font-medium flex items-center">
+                        <i class="fa fa-home mr-1" aria-hidden="true"></i> 首页
+                    </a>
+                    <a href="{{ url_for('image_wall') }}" class="text-dark hover:text-primary transition-colors font-medium flex items-center">
+                        <i class="fa fa-picture-o mr-1" aria-hidden="true"></i> 图片墙
+                    </a>
+                    <a href="#" class="text-dark hover:text-primary transition-colors font-medium flex items-center">
+                        <i class="fa fa-fire mr-1" aria-hidden="true"></i> 热门版块
+                    </a>
+                    <a href="#" class="text-dark hover:text-primary transition-colors font-medium flex items-center">
+                        <i class="fa fa-bolt mr-1" aria-hidden="true"></i> 最新活动
+                    </a>
+                </nav>
+
+                <!-- 右侧登录注册 -->
+                <div class="flex items-center space-x-4">
+                    {% if current_user.is_authenticated %}
+                        <a href="{{ url_for('create_post') }}" class="hidden sm:flex items-center bg-primary hover:bg-primary/90 text-white font-medium px-4 py-2 rounded-full transition-all">
+                            <i class="fa fa-pen mr-1" aria-hidden="true"></i> 发布
+                        </a>
+                        <a href="{{ url_for('profile', username=current_user.username) }}" class="hidden sm:flex items-center text-dark hover:text-primary transition-colors font-medium px-3 py-2">
+                            <i class="fa fa-user mr-1" aria-hidden="true"></i> 我的
+                        </a>
+                        {% if current_user.is_admin %}
+                            <div class="relative group hidden sm:block">
+                                <button class="flex items-center text-dark hover:text-primary transition-colors font-medium px-3 py-2">
+                                    <i class="fa fa-cog mr-1" aria-hidden="true"></i> 管理
+                                </button>
+                                <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-10 hidden group-hover:block">
+                                    <a href="{{ url_for('admin_dashboard') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">控制台</a>
+                                    <a href="{{ url_for('admin_users') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">用户管理</a>
+                                    <a href="{{ url_for('admin_posts') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">帖子管理</a>
+                                    <a href="{{ url_for('admin_carousels') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">轮播图管理</a>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <a href="{{ url_for('logout') }}" class="hidden sm:flex items-center text-dark hover:text-primary transition-colors font-medium px-3 py-2">
+                            <i class="fa fa-sign-out mr-1" aria-hidden="true"></i> 退出
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="hidden sm:flex items-center text-dark hover:text-primary transition-colors font-medium px-3 py-2">
+                            <i class="fa fa-sign-in mr-1" aria-hidden="true"></i> 登录
+                        </a>
+                        <a href="{{ url_for('register') }}" class="hidden sm:block bg-primary hover:bg-primary/90 text-white font-medium px-4 py-2 rounded-full transition-all">
+                            <i class="fa fa-user-plus mr-1" aria-hidden="true"></i> 注册
+                        </a>
+                    {% endif %}
+
+                    <button class="md:hidden text-dark hover:text-primary">
+                        <i class="fa fa-bars text-xl" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-4 py-8">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="flash-messages mb-6 p-4 bg-blue-50 border-l-4 border-primary rounded-r-lg" style="margin: 1rem 0;">
+                    {% for message in messages %}
+                        <div class="flash-message text-primary">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white mt-12 pt-10 pb-6">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>
+                        社区论坛
+                    </h3>
+                    <p class="text-gray-400 text-sm">
+                        分享你的观点，结交志同道合的朋友，一起探索更广阔的世界。
+                    </p>
+                    <div class="flex space-x-4 mt-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-weibo text-xl" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-wechat text-xl" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-github text-xl" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">快速链接</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="{{ url_for('index') }}" class="hover:text-white transition-colors">首页</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">热门版块</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">最新活动</a></li>
+                        <li><a href="{{ url_for('image_wall') }}" class="hover:text-white transition-colors">图片墙</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">关于我们</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">帮助中心</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">新手指南</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">论坛规则</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">常见问题</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">举报中心</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">联系我们</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">订阅更新</h4>
+                    <p class="text-gray-400 text-sm mb-4">订阅我们的 Newsletter，获取最新活动和热门内容</p>
+                    <form class="flex">
+                        <input type="email" placeholder="你的邮箱地址"
+                            class="px-4 py-2 rounded-l-lg w-full focus:outline-none text-dark" />
+                        <button type="submit" class="bg-primary hover:bg-primary/90 px-4 py-2 rounded-r-lg transition-colors">
+                            <i class="fa fa-paper-plane" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 pt-6 text-center text-gray-500 text-sm">
+                <p>© 2023 社区论坛 版权所有 | 隐私政策 | 使用条款</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+</body>
+</html>

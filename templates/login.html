@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+{% block title %}登录 - BBS论坛{% endblock %}
+{% block content %}
+<div class="login-page">
+    <div class="login-card">
+        <div class="login-header">
+            <h1>账户登录</h1>
+            <p>欢迎回来，请输入您的账号信息</p>
+        </div>
+
+        <form method="POST" class="auth-form" id="loginForm">
+            <!-- 1. 用户名 -->
+            <div class="form-group">
+                <label for="username" class="form-label">用户名</label>
+                <input type="text" id="username" name="username" required
+                       placeholder="请输入用户名"
+                       class="form-control">
+                <span id="usernameError" class="error-message">用户名不能为空</span>
+            </div>
+
+            <!-- 2. 密码 -->
+            <div class="form-group">
+                <label for="password" class="form-label">密码</label>
+                <input type="password" id="password" name="password" required
+                       placeholder="请输入密码"
+                       class="form-control">
+                <span id="passwordError" class="error-message">密码不能为空</span>
+            </div>
+
+            <!-- 记住我和忘记密码 -->
+            <div class="form-group form-actions">
+                <label class="checkbox-label">
+                    <input type="checkbox" name="remember" class="form-checkbox">
+                    记住我
+                </label>
+                <a href="#" class="link forgot-link">忘记密码?</a>
+            </div>
+
+            <!-- 登录按钮 -->
+            <button type="submit" class="submit-btn">
+                <span class="btn-text">登录账户</span>
+            </button>
+        </form>
+
+        <!-- 注册账号跳转 -->
+        <p class="register-prompt">
+            还没有账户? <a href="{{ url_for('register') }}" class="link register-link">立即注册</a>
+        </p>
+    </div>
+</div>
+
+<style>
+/* 页面基础样式 - 保持与注册页一致 */
+.login-page {
+    min-height: 100vh;
+    background: #f5f7fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem 1rem;
+    box-sizing: border-box;
+}
+
+/* 卡片容器 - 保持与注册页一致的尺寸和阴影 */
+.login-card {
+    width: 100%;
+    max-width: 450px; /* 登录表单通常比注册表单窄一些 */
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: transform 0.3s ease;
+}
+
+.login-card:hover {
+    transform: translateY(-5px);
+}
+
+/* 头部区域 - 保持相同的渐变背景 */
+.login-header {
+    background: linear-gradient(135deg, #4a90e2 0%, #5c6bc0 100%);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+}
+
+.login-header h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.login-header p {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 1rem;
+}
+
+/* 表单样式 - 复用注册页的表单样式 */
+.auth-form {
+    padding: 2rem;
+}
+
+/* 表单组 - 保持一致的间距和样式 */
+.form-group {
+    margin-bottom: 1.2rem;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #4a5568;
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+/* 输入框样式 - 完全复用注册页样式 */
+.form-control {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+    background-color: #ffffff;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #63b3ed;
+    box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.2);
+}
+
+.form-control::placeholder {
+    color: #a0aec0;
+}
+
+/* 错误提示 - 保持一致的错误提示样式 */
+.error-message {
+    color: #e53e3e;
+    font-size: 0.85rem;
+    margin-top: 0.3rem;
+    display: none;
+    transition: opacity 0.3s ease;
+}
+
+/* 表单操作区 - 记住我和忘记密码 */
+.form-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.5rem;
+    margin-bottom: 1.8rem;
+}
+
+.checkbox-label {
+    color: #4a5568;
+    font-size: 0.9rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    cursor: pointer;
+}
+
+.form-checkbox {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #4a90e2;
+}
+
+.forgot-link {
+    font-size: 0.9rem;
+}
+
+/* 链接样式 - 保持与注册页一致 */
+.link {
+    color: #4a90e2;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.link:hover {
+    color: #3182ce;
+    text-decoration: underline;
+}
+
+/* 提交按钮 - 复用注册页按钮样式 */
+.submit-btn {
+    width: 100%;
+    padding: 1rem;
+    background: #4a90e2;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.submit-btn:hover {
+    background: #3182ce;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+}
+
+.submit-btn:active {
+    transform: translateY(0);
+}
+
+/* 注册提示 - 保持与登录提示一致的样式 */
+.register-prompt {
+    text-align: center;
+    color: #4a5568;
+    margin: 1.5rem 0 0;
+    font-size: 0.95rem;
+}
+
+.register-link {
+    font-weight: 500;
+}
+
+/* 响应式调整 - 与注册页保持一致 */
+@media (max-width: 600px) {
+    .login-header {
+        padding: 1.5rem;
+    }
+
+    .auth-form {
+        padding: 1.5rem;
+    }
+
+    .form-actions {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.8rem;
+    }
+}
+</style>
+
+<script>
+// 登录表单验证
+const form = document.getElementById('loginForm');
+const username = document.getElementById('username');
+const password = document.getElementById('password');
+const usernameError = document.getElementById('usernameError');
+const passwordError = document.getElementById('passwordError');
+
+// 实时验证
+username.addEventListener('blur', () => {
+    if (!username.value.trim()) {
+        usernameError.style.display = 'inline';
+    } else {
+        usernameError.style.display = 'none';
+    }
+});
+
+password.addEventListener('blur', () => {
+    if (!password.value) {
+        passwordError.style.display = 'inline';
+    } else {
+        passwordError.style.display = 'none';
+    }
+});
+
+// 提交前验证
+form.addEventListener('submit', (e) => {
+    let isValid = true;
+
+    if (!username.value.trim()) {
+        usernameError.style.display = 'inline';
+        isValid = false;
+    }
+
+    if (!password.value) {
+        passwordError.style.display = 'inline';
+        isValid = false;
+    }
+
+    if (!isValid) {
+        e.preventDefault();
+        alert('请填写完整的登录信息');
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BBS论坛 - 分享你的观点</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+    <!-- Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36CFC9',
+                        accent: '#FF7D00',
+                        dark: '#1D2129',
+                        light: '#F2F3F5'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+        // 在原HTML的<script>标签中添加以下代码
+document.addEventListener('DOMContentLoaded', function() {
+  // 从后端API获取热门帖子
+  fetch('http://localhost:3000/api/hot-posts')
+    .then(response => response.json())
+    .then(posts => {
+      const postsContainer = document.querySelector('.space-y-6'); // 找到帖子容器
+      postsContainer.innerHTML = ''; // 清空静态内容
+
+      // 动态生成帖子HTML
+      posts.forEach(post => {
+        const postElement = document.createElement('article');
+        postElement.className = 'flex gap-4 pb-6 border-b';
+        postElement.innerHTML = `
+          <img src="${post.avatar || 'https://picsum.photos/id/64/60/60'}"
+               alt="${post.username}的头像"
+               class="w-12 h-12 rounded-full object-cover">
+          <div class="flex-1">
+            <h3 class="font-semibold text-lg hover:text-primary transition-colors mb-2">
+              <a href="#">${post.title}</a>
+            </h3>
+            <p class="text-gray-600 text-sm mb-3 line-clamp-2">
+              ${post.content.substring(0, 100)}...
+            </p>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center text-sm text-gray-500">
+                <span class="font-medium">${post.username}</span>
+                <span class="mx-2">•</span>
+                <span>${formatTime(post.created_at)}</span>
+                <span class="mx-2">•</span>
+                <span class="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">
+                  ${post.category_name}
+                </span>
+              </div>
+              <div class="flex items-center text-sm text-gray-500 space-x-4">
+                <span class="flex items-center"><i class="fa fa-eye mr-1"></i> ${post.view_count}</span>
+                <span class="flex items-center"><i class="fa fa-comment-o mr-1"></i> ${post.comment_count}</span>
+                <span class="flex items-center"><i class="fa fa-heart-o mr-1"></i> ${post.like_count}</span>
+              </div>
+            </div>
+          </div>
+        `;
+        postsContainer.appendChild(postElement);
+      });
+    })
+    .catch(error => console.error('获取帖子失败:', error));
+});
+
+// 时间格式化工具函数
+function formatTime(dateString) {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now - date;
+  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
+
+  if (diffHours < 24) {
+    return `${diffHours}小时前`;
+  } else {
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}天前`;
+  }
+}
+
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+            }
+            .text-balance {
+                text-wrap: balance;
+            }
+            .stat-card {
+                @apply bg-white rounded-xl shadow-sm p-4 flex items-center space-x-4 card-hover;
+            }
+        }
+    </style>
+</head>
+
+<body class="font-inter bg-gray-50 text-dark min-h-screen">
+    <!-- 导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-all duration-300">
+        <div class="container mx-auto px-4 py-3">
+            <div class="flex items-center justify-between">
+                <!-- Logo -->
+                <div class="flex items-center">
+                    <a href="#" class="text-2xl font-bold text-primary flex items-center">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>
+                        <span>BBS论坛</span>
+                    </a>
+                </div>
+
+                <!-- 中间导航链接 -->
+                <nav class="hidden md:flex items-center space-x-8">
+                    <a href="#" class="text-primary font-medium flex items-center">
+                        <i class="fa fa-home mr-1" aria-hidden="true"></i> 首页
+                    </a>
+                    <a href="{{ url_for('image_wall') }}" class="text-dark hover:text-primary transition-colors font-medium flex items-center">
+                        <i class="fa fa-picture-o mr-1" aria-hidden="true"></i> 图片墙
+                    </a>
+                    <a href="#" class="text-dark hover:text-primary transition-colors font-medium flex items-center">
+                        <i class="fa fa-fire mr-1" aria-hidden="true"></i> 热门版块
+                    </a>
+                    <a href="#" class="text-dark hover:text-primary transition-colors font-medium flex items-center">
+                        <i class="fa fa-bolt mr-1" aria-hidden="true"></i> 最新活动
+                    </a>
+                </nav>
+
+                <div class="flex items-center space-x-4">
+    {% if current_user.is_authenticated %}
+        <!-- 已登录状态 -->
+        <a href="{{ url_for('create_post') }}" class="flex items-center text-dark hover:text-primary transition-colors font-medium px-3 py-2">
+            <i class="fa fa-pencil mr-1" aria-hidden="true"></i> 发布
+        </a>
+        <div class="relative" id="userMenu">
+            <button class="flex items-center space-x-2 focus:outline-none" id="userMenuBtn">
+                <img src="https://picsum.photos/id/{{ current_user.id }}/40/40" alt="{{ current_user.nickname }}"
+                     class="w-8 h-8 rounded-full object-cover border-2 border-primary">
+                <span class="hidden sm:inline text-dark hover:text-primary transition-colors font-medium">
+                    我的
+                </span>
+                <i class="fa fa-angle-down text-xs" aria-hidden="true"></i>
+            </button>
+            <!-- 下拉菜单 -->
+            <div class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg py-2 z-50 hidden" id="userDropdown">
+                <a href="{{ url_for('profile', username=current_user.username) }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    <i class="fa fa-user mr-2" aria-hidden="true"></i>个人资料
+                </a>
+                <a href="#" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                    <i class="fa fa-cog mr-2" aria-hidden="true"></i>设置
+                </a>
+                <div class="border-t border-gray-100 my-1"></div>
+                <a href="{{ url_for('logout') }}" class="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
+                    <i class="fa fa-sign-out mr-2" aria-hidden="true"></i>退出登录
+                </a>
+            </div>
+        </div>
+    {% else %}
+        <!-- 未登录状态 -->
+        <a href="{{ url_for('login') }}" class="hidden sm:flex items-center text-dark hover:text-primary transition-colors font-medium px-3 py-2">
+            <i class="fa fa-sign-in mr-1" aria-hidden="true"></i> 登录
+        </a>
+        <a href="{{ url_for('register') }}" class="hidden sm:block bg-primary hover:bg-primary/90 text-white font-medium px-4 py-2 rounded-full transition-all">
+            <i class="fa fa-user-plus mr-1" aria-hidden="true"></i> 注册
+        </a>
+    {% endif %}
+
+    <button class="md:hidden text-dark hover:text-primary">
+        <i class="fa fa-bars text-xl" aria-hidden="true"></i>
+    </button>
+</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 轮播图 -->
+    <section class="relative bg-gray-100 py-4 md:py-6 overflow-hidden">
+        <div class="container mx-auto px-4">
+            <div id="carousel" class="rounded-xl overflow-hidden shadow-lg relative h-[200px] md:h-[300px] lg:h-[400px]">
+                <!-- 轮播图1 -->
+                <div class="carousel-item active absolute inset-0">
+                    <img src="https://picsum.photos/1200/400?random=1" alt="论坛活动图片" class="w-full h-full object-cover" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex flex-col justify-end p-6">
+                        <h3 class="text-white text-xl md:text-2xl font-bold">社区摄影大赛开始啦</h3>
+                        <p class="text-white/90 mt-2 max-w-2xl">分享你的精彩瞬间，赢取丰厚奖品！</p>
+                    </div>
+                </div>
+
+                <!-- 轮播图2 -->
+                <div class="carousel-item absolute inset-0 hidden">
+                    <img src="https://picsum.photos/1200/400?random=2" alt="技术分享图片" class="w-full h-full object-cover" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex flex-col justify-end p-6">
+                        <h3 class="text-white text-xl md:text-2xl font-bold">技术分享沙龙本周六举行</h3>
+                        <p class="text-white/90 mt-2 max-w-2xl">与行业专家面对面交流，探讨前沿技术趋势</p>
+                    </div>
+                </div>
+
+                <!-- 轮播图3 -->
+                <div class="carousel-item absolute inset-0 hidden">
+                    <img src="https://picsum.photos/1200/400?random=3" alt="社区活动图片" class="w-full h-full object-cover" />
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent flex flex-col justify-end p-6">
+                        <h3 class="text-white text-xl md:text-2xl font-bold">新用户福利活动</h3>
+                        <p class="text-white/90 mt-2 max-w-2xl">注册即送积分，邀请好友还有额外奖励</p>
+                    </div>
+                </div>
+
+                <!-- 轮播控制按钮 -->
+                <button id="prev-slide" class="absolute left-4 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm transition-all">
+                    <i class="fa fa-chevron-left" aria-hidden="true"></i>
+                </button>
+                <button id="next-slide" class="absolute right-4 top-1/2 -translate-y-1/2 bg-white/30 hover:bg-white/50 text-white w-10 h-10 rounded-full flex items-center justify-center backdrop-blur-sm transition-all">
+                    <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                </button>
+
+                <!-- 轮播指示器 -->
+                <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex space-x-2">
+                    <button class="carousel-indicator w-3 h-3 rounded-full bg-white active" data-index="0"></button>
+                    <button class="carousel-indicator w-3 h-3 rounded-full bg-white/50" data-index="1"></button>
+                    <button class="carousel-indicator w-3 h-3 rounded-full bg-white/50" data-index="2"></button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 主要内容区 -->
+    <main class="container mx-auto px-4 py-8">
+        <div class="flex flex-col lg:flex-row gap-6">
+            <!-- 左侧内容区 -->
+            <div class="w-full lg:w-2/3">
+                <!-- 热门帖子 -->
+                <section class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold flex items-center">
+                            <i class="fa fa-fire text-accent mr-2" aria-hidden="true"></i>
+                            热门帖子
+                        </h2>
+                        <a href="#" class="text-primary hover:text-primary/80 text-sm font-medium transition-colors">
+                            查看全部 <i class="fa fa-angle-right ml-1" aria-hidden="true"></i>
+                        </a>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- 热门帖子1 -->
+                        <article class="flex gap-4 pb-6 border-b">
+                            <img src="https://picsum.photos/id/64/60/60" alt="用户头像" class="w-12 h-12 rounded-full object-cover">
+                            <div class="flex-1">
+                                <h3 class="font-semibold text-lg hover:text-primary transition-colors mb-2">
+                                    <a href="#">分享我使用Python爬取数据的经验和技巧</a>
+                                </h3>
+                                <p class="text-gray-600 text-sm mb-3 line-clamp-2">
+                                    最近用Python爬取了一些公开数据，遇到了不少问题，也总结了一些实用技巧，分享给大家参考...
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <span class="font-medium">张小明</span>
+                                        <span class="mx-2">•</span>
+                                        <span>3小时前</span>
+                                        <span class="mx-2">•</span>
+                                        <span class="bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full">技术</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500 space-x-4">
+                                        <span class="flex items-center"><i class="fa fa-eye mr-1" aria-hidden="true"></i> 1.2k</span>
+                                        <span class="flex items-center"><i class="fa fa-comment-o mr-1" aria-hidden="true"></i> 45</span>
+                                        <span class="flex items-center"><i class="fa fa-heart-o mr-1" aria-hidden="true"></i> 89</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- 热门帖子2 -->
+                        <article class="flex gap-4 pb-6 border-b">
+                            <img src="https://picsum.photos/id/237/60/60" alt="用户头像" class="w-12 h-12 rounded-full object-cover">
+                            <div class="flex-1">
+                                <h3 class="font-semibold text-lg hover:text-primary transition-colors mb-2">
+                                    <a href="#">我的极简主义生活体验：一年来的变化</a>
+                                </h3>
+                                <p class="text-gray-600 text-sm mb-3 line-clamp-2">
+                                    一年前我开始尝试极简主义生活方式，减少物品、简化生活。这一年来，我的生活发生了哪些变化...
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <span class="font-medium">李华</span>
+                                        <span class="mx-2">•</span>
+                                        <span>昨天 15:30</span>
+                                        <span class="mx-2">•</span>
+                                        <span class="bg-secondary/10 text-secondary text-xs px-2 py-0.5 rounded-full">生活</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500 space-x-4">
+                                        <span class="flex items-center"><i class="fa fa-eye mr-1" aria-hidden="true"></i> 2.4k</span>
+                                        <span class="flex items-center"><i class="fa fa-comment-o mr-1" aria-hidden="true"></i> 128</span>
+                                        <span class="flex items-center"><i class="fa fa-heart-o mr-1" aria-hidden="true"></i> 356</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+
+                        <!-- 热门帖子3 -->
+                        <article class="flex gap-4">
+                            <img src="https://picsum.photos/id/177/60/60" alt="用户头像" class="w-12 h-12 rounded-full object-cover">
+                            <div class="flex-1">
+                                <h3 class="font-semibold text-lg hover:text-primary transition-colors mb-2">
+                                    <a href="#">推荐几款提升工作效率的工具</a>
+                                </h3>
+                                <p class="text-gray-600 text-sm mb-3 line-clamp-2">
+                                    作为一名设计师，我使用过很多工具，这里推荐几款能显著提升工作效率的工具，从设计到协作全覆盖...
+                                </p>
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        <span class="font-medium">王强</span>
+                                        <span class="mx-2">•</span>
+                                        <span>3天前</span>
+                                        <span class="mx-2">•</span>
+                                        <span class="bg-accent/10 text-accent text-xs px-2 py-0.5 rounded-full">工具</span>
+                                    </div>
+                                    <div class="flex items-center text-sm text-gray-500 space-x-4">
+                                        <span class="flex items-center"><i class="fa fa-eye mr-1" aria-hidden="true"></i> 3.1k</span>
+                                        <span class="flex items-center"><i class="fa fa-comment-o mr-1" aria-hidden="true"></i> 97</span>
+                                        <span class="flex items-center"><i class="fa fa-heart-o mr-1" aria-hidden="true"></i> 215</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <!-- 最新帖子 -->
+                <section class="bg-white rounded-xl shadow-sm p-6 mb-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold flex items-center">
+                            <i class="fa fa-clock-o text-primary mr-2" aria-hidden="true"></i>
+                            最新帖子
+                        </h2>
+                        <a href="#" class="text-primary hover:text-primary/80 text-sm font-medium transition-colors">
+                            查看全部 <i class="fa fa-angle-right ml-1" aria-hidden="true"></i>
+                        </a>
+                    </div>
+
+                    <div class="space-y-4">
+                        <a href="#" class="block p-4 border border-gray-100 rounded-lg hover:border-primary/30 transition-colors">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="font-medium hover:text-primary transition-colors">
+                                        刚入手的新相机，第一次拍人像，求指导
+                                    </h3>
+                                    <div class="mt-1 flex items-center text-sm text-gray-500">
+                                        <span>陈小胖</span>
+                                        <span class="mx-2">•</span>
+                                        <span>10分钟前</span>
+                                        <span class="mx-2">•</span>
+                                        <span>摄影</span>
+                                    </div>
+                                </div>
+                                <span class="text-gray-400 text-sm flex items-center">
+                                    <i class="fa fa-comment-o mr-1" aria-hidden="true"></i> 8
+                                </span>
+                            </div>
+                        </a>
+
+                        <a href="#" class="block p-4 border border-gray-100 rounded-lg hover:border-primary/30 transition-colors">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="font-medium hover:text-primary transition-colors">
+                                        TypeScript 4.9 新特性详解
+                                    </h3>
+                                    <div class="mt-1 flex items-center text-sm text-gray-500">
+                                        <span>李程序</span>
+                                        <span class="mx-2">•</span>
+                                        <span>35分钟前</span>
+                                        <span class="mx-2">•</span>
+                                        <span>编程</span>
+                                    </div>
+                                </div>
+                                <span class="text-gray-400 text-sm flex items-center">
+                                    <i class="fa fa-comment-o mr-1" aria-hidden="true"></i> 12
+                                </span>
+                            </div>
+                        </a>
+
+                        <a href="#" class="block p-4 border border-gray-100 rounded-lg hover:border-primary/30 transition-colors">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="font-medium hover:text-primary transition-colors">
+                                        推荐一家超好吃的火锅店，就在市中心
+                                    </h3>
+                                    <div class="mt-1 flex items-center text-sm text-gray-500">
+                                        <span>王吃货</span>
+                                        <span class="mx-2">•</span>
+                                        <span>1小时前</span>
+                                        <span class="mx-2">•</span>
+                                        <span>美食</span>
+                                    </div>
+                                </div>
+                                <span class="text-gray-400 text-sm flex items-center">
+                                    <i class="fa fa-comment-o mr-1" aria-hidden="true"></i> 24
+                                </span>
+                            </div>
+                        </a>
+
+                        <a href="#" class="block p-4 border border-gray-100 rounded-lg hover:border-primary/30 transition-colors">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <h3 class="font-medium hover:text-primary transition-colors">
+                                        《流浪地球3》最新预告片分析
+                                    </h3>
+                                    <div class="mt-1 flex items-center text-sm text-gray-500">
+                                        <span>赵电影</span>
+                                        <span class="mx-2">•</span>
+                                        <span>2小时前</span>
+                                        <span class="mx-2">•</span>
+                                        <span>影视</span>
+                                    </div>
+                                </div>
+                                <span class="text-gray-400 text-sm flex items-center">
+                                    <i class="fa fa-comment-o mr-1" aria-hidden="true"></i> 42
+                                </span>
+                            </div>
+                        </a>
+                    </div>
+                </section>
+
+                <!-- 热门图片 -->
+                <section class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-bold flex items-center">
+                            <i class="fa fa-picture-o text-secondary mr-2" aria-hidden="true"></i>
+                            热门图片
+                        </h2>
+                        <a href="#" class="text-primary hover:text-primary/80 text-sm font-medium transition-colors">
+                            查看全部 <i class="fa fa-angle-right ml-1" aria-hidden="true"></i>
+                        </a>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+
+
+                        <a href="#" class="block rounded-xl overflow-hidden group relative card-hover aspect-square">
+                            <img src="https://picsum.photos/id/96/300/300" alt="美食照片" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                                <div>
+                                    <p class="text-white text-sm font-medium">美味早餐</p>
+                                    <p class="text-gray-200 text-xs">189 赞</p>
+                                </div>
+                            </div>
+                        </a>
+
+                        <a href="#" class="block rounded-xl overflow-hidden group relative card-hover aspect-square">
+                            <img src="https://picsum.photos/id/61/300/300" alt="花卉照片" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                                <div>
+                                    <p class="text-white text-sm font-medium">夏日花卉</p>
+                                    <p class="text-gray-200 text-xs">275 赞</p>
+                                </div>
+                            </div>
+                        </a>
+
+                        <a href="#" class="block rounded-xl overflow-hidden group relative card-hover aspect-square">
+                            <img src="https://picsum.photos/id/110/300/300" alt="旅行照片" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-3">
+                                <div>
+                                    <p class="text-white text-sm font-medium">海边日落</p>
+                                    <p class="text-gray-200 text-xs">356 赞</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 右侧边栏 -->
+            <div class="w-full lg:w-1/3 space-y-6">
+                <!-- 论坛统计 -->
+                <section class="bg-white rounded-xl shadow-sm p-6">
+                    <h2 class="text-xl font-bold mb-6 flex items-center">
+                        <i class="fa fa-bar-chart text-accent mr-2" aria-hidden="true"></i>
+                        论坛统计
+                    </h2>
+
+                    <div class="space-y-4">
+                       <div class="stat-card">
+    <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+        <i class="fa fa-users text-xl" aria-hidden="true"></i>
+    </div>
+    <div>
+        <div class="text-gray-500 text-sm">会员总数</div>
+        <!-- 使用从后端传递的实际会员数量 -->
+        <div class="text-2xl font-bold" id="member-count">{{ user_count|number_format }}</div>
+    </div>
+</div>
+
+                        <div class="stat-card">
+                            <div class="w-12 h-12 rounded-full bg-secondary/10 flex items-center justify-center text-secondary">
+                                <i class="fa fa-file-text-o text-xl" aria-hidden="true"></i>
+                            </div>
+                            <div>
+                                <div class="text-gray-500 text-sm">帖子总数</div>
+                                <div class="text-2xl font-bold" id="post-count">35,621</div>
+                            </div>
+                        </div>
+
+                        <div class="stat-card">
+                            <div class="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center text-accent">
+                                <i class="fa fa-image text-xl" aria-hidden="true"></i>
+                            </div>
+                            <div>
+                                <div class="text-gray-500 text-sm">图片总数</div>
+                                <div class="text-2xl font-bold" id="image-count">8,973</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 活跃度图表 -->
+                    <div class="mt-8">
+                        <h3 class="font-semibold mb-4">论坛活跃度趋势</h3>
+                        <canvas id="activity-chart" height="200"></canvas>
+                    </div>
+                </section>
+
+                <!-- 热门标签 -->
+                <section class="bg-white rounded-xl shadow-sm p-6">
+                    <h2 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fa fa-tags text-primary mr-2" aria-hidden="true"></i>
+                        热门标签
+                    </h2>
+
+                    <div class="flex flex-wrap gap-2">
+                        <a href="#" class="px-3 py-1 bg-primary/10 text-primary text-sm rounded-full hover:bg-primary/20 transition-colors"># 技术</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 生活</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 美食</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 旅行</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 摄影</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 电影</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 音乐</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 游戏</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 读书</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 健身</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 职场</a>
+                        <a href="#" class="px-3 py-1 bg-gray-100 text-gray-700 text-sm rounded-full hover:bg-gray-200 transition-colors"># 学习</a>
+                    </div>
+                </section>
+
+                <!-- 版主推荐 -->
+                <section class="bg-white rounded-xl shadow-sm p-6">
+                    <h2 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fa fa-star text-accent mr-2" aria-hidden="true"></i>
+                        版主推荐
+                    </h2>
+
+                    <div class="border border-gray-100 rounded-lg overflow-hidden">
+                        <img src="https://picsum.photos/id/25/600/200" alt="推荐内容" class="w-full h-40 object-cover">
+                        <div class="p-4">
+                            <h3 class="font-semibold hover:text-primary transition-colors">
+                                <a href="#">社区规范更新说明及常见问题解答</a>
+                            </h3>
+                            <p class="text-gray-600 text-sm mt-2 line-clamp-2">
+                                为了维护良好的社区环境，我们更新了社区规范，请各位用户仔细阅读，共同维护和谐的交流氛围...
+                            </p>
+                            <div class="mt-3 flex items-center text-sm text-gray-500">
+                                <img src="https://picsum.photos/id/1/40/40" alt="版主头像" class="w-6 h-6 rounded-full object-cover">
+                                <span class="ml-2">管理员</span>
+                                <span class="mx-2">•</span>
+                                <span>5天前</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white mt-12 pt-10 pb-6">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4 flex items-center">
+                        <i class="fa fa-comments-o mr-2" aria-hidden="true"></i>
+                        社区论坛
+                    </h3>
+                    <p class="text-gray-400 text-sm">
+                        分享你的观点，结交志同道合的朋友，一起探索更广阔的世界。
+                    </p>
+                    <div class="flex space-x-4 mt-4">
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-weibo text-xl" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-wechat text-xl" aria-hidden="true"></i>
+                        </a>
+                        <a href="#" class="text-gray-400 hover:text-white transition-colors">
+                            <i class="fa fa-github text-xl" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">快速链接</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">首页</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">热门版块</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">最新活动</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">图片墙</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">关于我们</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">帮助中心</h4>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white transition-colors">新手指南</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">论坛规则</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">常见问题</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">举报中心</a></li>
+                        <li><a href="#" class="hover:text-white transition-colors">联系我们</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-lg font-semibold mb-4">订阅更新</h4>
+                    <p class="text-gray-400 text-sm mb-4">订阅我们的 Newsletter，获取最新活动和热门内容</p>
+                    <form class="flex">
+                        <input type="email" placeholder="你的邮箱地址"
+                            class="px-4 py-2 rounded-l-lg w-full focus:outline-none text-dark" />
+                        <button type="submit" class="bg-primary hover:bg-primary/90 px-4 py-2 rounded-r-lg transition-colors">
+                            <i class="fa fa-paper-plane" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 pt-6 text-center text-gray-500 text-sm">
+                <p>© 2023 社区论坛 版权所有 | 隐私政策 | 使用条款</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+        // 轮播图功能
+        document.addEventListener('DOMContentLoaded', function() {
+            const carouselItems = document.querySelectorAll('.carousel-item');
+            const indicators = document.querySelectorAll('.carousel-indicator');
+            const prevButton = document.getElementById('prev-slide');
+            const nextButton = document.getElementById('next-slide');
+            let currentIndex = 0;
+            let slideInterval;
+
+            // 显示指定幻灯片
+            function showSlide(index) {
+                // 隐藏所有幻灯片
+                carouselItems.forEach(item => {
+                    item.classList.add('hidden');
+                    item.classList.remove('active');
+                });
+
+                // 重置所有指示器
+                indicators.forEach(indicator => {
+                    indicator.classList.remove('bg-white');
+                    indicator.classList.add('bg-white/50');
+                });
+
+                // 显示当前幻灯片
+                carouselItems[index].classList.remove('hidden');
+                carouselItems[index].classList.add('active');
+
+                // 激活当前指示器
+                indicators[index].classList.remove('bg-white/50');
+                indicators[index].classList.add('bg-white');
+
+                currentIndex = index;
+            }
+
+            // 下一张幻灯片
+            function nextSlide() {
+                const newIndex = (currentIndex + 1) % carouselItems.length;
+                showSlide(newIndex);
+            }
+
+            // 上一张幻灯片
+            function prevSlide() {
+                const newIndex = (currentIndex - 1 + carouselItems.length) % carouselItems.length;
+                showSlide(newIndex);
+            }
+
+            // 点击指示器切换幻灯片
+            indicators.forEach((indicator, index) => {
+                indicator.addEventListener('click', () => {
+                    showSlide(index);
+                    resetInterval();
+                });
+            });
+
+            // 按钮事件监听
+            prevButton.addEventListener('click', () => {
+                prevSlide();
+                resetInterval();
+            });
+
+            nextButton.addEventListener('click', () => {
+                nextSlide();
+                resetInterval();
+            });
+
+            // 自动播放
+            function startInterval() {
+                slideInterval = setInterval(nextSlide, 5000);
+            }
+
+            // 重置自动播放计时器
+            function resetInterval() {
+                clearInterval(slideInterval);
+                startInterval();
+            }
+
+            // 初始化轮播
+            startInterval();
+
+            // 初始化活跃度图表
+            const ctx = document.getElementById('activity-chart').getContext('2d');
+            const activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '帖子数量',
+                        data: [120, 190, 150, 230, 280, 350, 310],
+                        borderColor: '#165DFF',
+                        backgroundColor: 'rgba(22, 93, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 数字增长动画
+            function animateValue(id, start, end, duration) {
+                const obj = document.getElementById(id);
+                if (!obj) return;
+
+                let startTimestamp = null;
+                const step = (timestamp) => {
+                    if (!startTimestamp) startTimestamp = timestamp;
+                    const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                    const value = Math.floor(progress * (end - start) + start);
+                    obj.innerText = value.toLocaleString();
+                    if (progress < 1) {
+                        window.requestAnimationFrame(step);
+                    }
+                };
+                window.requestAnimationFrame(step);
+            }
+
+            // 监听元素是否进入视口
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        // 使用后端传递的实际数值初始化动画
+                        animateValue('member-count', 0, {{ user_count }}, 2000);
+                        animateValue('post-count', 0, 35621, 2000);
+                        animateValue('image-count', 0, 8973, 2000);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            });
+
+            const statsSection = document.querySelector('.stat-card').parentElement;
+            observer.observe(statsSection);
+        });
+        // 在原有的DOMContentLoaded事件中添加以下代码
+document.addEventListener('DOMContentLoaded', function() {
+    // 原有的热门帖子加载代码...
+
+    // 用户菜单交互
+    const userMenu = document.getElementById('userMenu');
+    const userMenuBtn = document.getElementById('userMenuBtn');
+    const userDropdown = document.getElementById('userDropdown');
+    let hideTimer;
+
+    // 显示下拉菜单
+    function showDropdown() {
+        clearTimeout(hideTimer);
+        userDropdown.classList.remove('hidden');
+    }
+
+    // 隐藏下拉菜单
+    function hideDropdown() {
+        hideTimer = setTimeout(() => {
+            userDropdown.classList.add('hidden');
+        }, 300); // 短暂延迟，防止快速移动鼠标误触发
+    }
+
+    // 点击按钮切换显示状态
+    userMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); // 阻止事件冒泡
+        if (userDropdown.classList.contains('hidden')) {
+            showDropdown();
+        } else {
+            userDropdown.classList.add('hidden');
+        }
+    });
+
+    // 鼠标进入菜单区域时显示
+    userMenu.addEventListener('mouseenter', showDropdown);
+
+    // 鼠标离开整个菜单区域时隐藏
+    userMenu.addEventListener('mouseleave', hideDropdown);
+
+    // 点击页面其他地方关闭下拉菜单
+    document.addEventListener('click', () => {
+        userDropdown.classList.add('hidden');
+    });
+
+    // 阻止下拉菜单内部点击事件冒泡
+    userDropdown.addEventListener('click', (e) => {
+        e.stopPropagation();
+    });
+});
+    </script>
+</body>
+</html>

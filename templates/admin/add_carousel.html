@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}添加轮播图 - BBS论坛{% endblock %}
+
+{% block content %}
+<h1>添加轮播图</h1>
+<form method="POST" class="admin-form">
+    <div class="form-group">
+        <label for="image_url">图片URL:</label>
+        <input type="text" id="image_url" name="image_url" required>
+    </div>
+    <div class="form-group">
+        <label for="title">标题:</label>
+        <input type="text" id="title" name="title">
+    </div>
+    <div class="form-group">
+        <label for="description">描述:</label>
+        <textarea id="description" name="description"></textarea>
+    </div>
+    <div class="form-group">
+        <label for="link_url">链接URL:</label>
+        <input type="text" id="link_url" name="link_url">
+    </div>
+    <div class="form-group">
+        <label for="sort_order">排序:</label>
+        <input type="number" id="sort_order" name="sort_order" value="0">
+    </div>
+    <div class="form-group">
+        <label>
+            <input type="checkbox" name="is_active" checked> 启用
+        </label>
+    </div>
+    <button type="submit">添加</button>
+    <a href="{{ url_for('admin_carousels') }}" class="btn">取消</a>
+</form>
+{% endblock %}

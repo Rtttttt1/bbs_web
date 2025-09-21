@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+{% block title %}创建账户 - BBS论坛{% endblock %}
+{% block content %}
+<div class="register-page">
+    <div class="register-card">
+        <div class="register-header">
+            <h1>创建新账户</h1>
+            <p>填写以下信息加入我们的社区</p>
+        </div>
+
+        <form method="POST" class="auth-form" id="registerForm">
+            <!-- 账号信息区域 -->
+            <div class="form-section">
+                <h3 class="section-title">账号信息</h3>
+
+                <!-- 1. 用户名 -->
+                <div class="form-group">
+                    <label for="username" class="form-label">用户名(8-10位)</label>
+                    <input type="text" id="username" name="username"
+                           minlength="8" maxlength="10" required
+                           placeholder="请输入8-10位用户名"
+                           class="form-control">
+                    <span id="usernameTip" class="error-message">用户名长度需为8-10位</span>
+                </div>
+
+                <!-- 2. 密码 -->
+                <div class="form-group">
+                    <label for="password" class="form-label">密码</label>
+                    <input type="password" id="password" name="password" required
+                           placeholder="请设置密码"
+                           class="form-control">
+                </div>
+
+                <!-- 3. 确认密码 -->
+                <div class="form-group">
+                    <label for="confirm_password" class="form-label">确认密码</label>
+                    <input type="password" id="confirm_password" name="confirm_password" required
+                           placeholder="请再次输入密码"
+                           class="form-control">
+                    <span id="passwordTip" class="error-message">两次密码不一致</span>
+                </div>
+            </div>
+
+            <!-- 个人信息区域 -->
+            <div class="form-section">
+                <h3 class="section-title">个人信息</h3>
+
+                <!-- 4. 昵称 -->
+                <div class="form-group">
+                    <label for="nickname" class="form-label">昵称/显示名</label>
+                    <input type="text" id="nickname" name="nickname" required
+                           placeholder="请输入显示昵称"
+                           class="form-control">
+                </div>
+
+                <!-- 5. 生日 -->
+                <div class="form-group">
+                    <label for="birthday" class="form-label">生日</label>
+                    <input type="date" id="birthday" name="birthday" required
+                           class="form-control">
+                </div>
+
+                <!-- 6. 电子邮箱 -->
+                <div class="form-group">
+                    <label for="email" class="form-label">电子邮箱</label>
+                    <input type="email" id="email" name="email" required
+                           placeholder="请输入电子邮箱"
+                           class="form-control">
+                </div>
+
+                <!-- 7. 性别 -->
+                <div class="form-group">
+                    <label class="form-label">性别</label>
+                    <div class="radio-group">
+                        <input type="radio" id="gender_male" name="gender" value="男" required>
+                        <label for="gender_male" class="radio-label">男</label>
+
+                        <input type="radio" id="gender_female" name="gender" value="女">
+                        <label for="gender_female" class="radio-label">女</label>
+
+                        <input type="radio" id="gender_other" name="gender" value="其他">
+                        <label for="gender_other" class="radio-label">其他</label>
+                    </div>
+                </div>
+
+                <!-- 8. 所在地 -->
+                <div class="form-group">
+                    <label for="location" class="form-label">所在地/国家</label>
+                    <input type="text" id="location" name="location" required
+                           placeholder="请输入所在地"
+                           class="form-control">
+                </div>
+            </div>
+
+            <!-- 公司信息区域 -->
+            <div class="form-section">
+                <h3 class="section-title">公司信息</h3>
+
+                <!-- 9. 公司名称 -->
+                <div class="form-group">
+                    <label for="company" class="form-label">公司/组织名称</label>
+                    <input type="text" id="company" name="company" required
+                           placeholder="请输入公司或组织名称"
+                           class="form-control">
+                </div>
+
+                <!-- 10. 职位 -->
+                <div class="form-group">
+                    <label for="position" class="form-label">职位/头衔</label>
+                    <input type="text" id="position" name="position" required
+                           placeholder="请输入职位或头衔"
+                           class="form-control">
+                </div>
+
+                <!-- 11. 行业领域 -->
+                <div class="form-group">
+                    <label for="industry" class="form-label">行业领域</label>
+                    <select id="industry" name="industry" required class="form-control select-control">
+                        <option value="">请选择行业</option>
+                        <option value="零售" selected>零售</option>
+                        <option value="互联网">互联网</option>
+                        <option value="金融">金融</option>
+                        <option value="教育">教育</option>
+                        <option value="医疗">医疗</option>
+                        <option value="其他">其他</option>
+                    </select>
+                </div>
+
+                <!-- 12. 公司规模 -->
+                <div class="form-group">
+                    <label for="company_size" class="form-label">公司规模</label>
+                    <select id="company_size" name="company_size" required class="form-control select-control">
+                        <option value="">请选择公司规模</option>
+                        <option value="1-10人">1-10人</option>
+                        <option value="11-50人">11-50人</option>
+                        <option value="51-100人">51-100人</option>
+                        <option value="101-500人" selected>101-500人</option>
+                        <option value="501-1000人">501-1000人</option>
+                        <option value="1000人以上">1000人以上</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 条款同意 -->
+            <div class="form-group terms-group">
+                <input type="checkbox" id="agree_terms" name="agree_terms" required
+                       class="terms-checkbox">
+                <label for="agree_terms" class="terms-label">
+                    我已阅读并同意<a href="{{ url_for('terms') }}" target="_blank" class="link">服务条款</a>
+                    和<a href="{{ url_for('privacy') }}" target="_blank" class="link">隐私政策</a>
+                </label>
+            </div>
+
+            <!-- 注册按钮 -->
+            <button type="submit" class="submit-btn">
+                <span class="btn-text">注册账户</span>
+            </button>
+        </form>
+
+        <!-- 已有账号跳转 -->
+        <p class="login-prompt">
+            已有账户? <a href="{{ url_for('login') }}" class="link login-link">立即登录</a>
+        </p>
+    </div>
+</div>
+
+<style>
+/* 页面基础样式 */
+.register-page {
+    min-height: 100vh;
+    background: #f5f7fa;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem 1rem;
+    box-sizing: border-box;
+}
+
+/* 卡片容器 */
+.register-card {
+    width: 100%;
+    max-width: 650px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    transition: transform 0.3s ease;
+}
+
+.register-card:hover {
+    transform: translateY(-5px);
+}
+
+/* 头部区域 */
+.register-header {
+    background: linear-gradient(135deg, #4a90e2 0%, #5c6bc0 100%);
+    color: white;
+    padding: 2rem;
+    text-align: center;
+}
+
+.register-header h1 {
+    margin: 0 0 0.5rem;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+.register-header p {
+    margin: 0;
+    opacity: 0.9;
+    font-size: 1rem;
+}
+
+/* 表单样式 */
+.auth-form {
+    padding: 2rem;
+}
+
+/* 表单分区 */
+.form-section {
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #f0f2f5;
+}
+
+.form-section:last-of-type {
+    border-bottom: none;
+    margin-bottom: 1rem;
+    padding-bottom: 0;
+}
+
+.section-title {
+    color: #2d3748;
+    font-size: 1.2rem;
+    margin-top: 0;
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+/* 表单组 */
+.form-group {
+    margin-bottom: 1.2rem;
+}
+
+.form-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: #4a5568;
+    font-weight: 500;
+    font-size: 0.95rem;
+}
+
+/* 输入框样式 */
+.form-control {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+    background-color: #ffffff;
+}
+
+.form-control:focus {
+    outline: none;
+    border-color: #63b3ed;
+    box-shadow: 0 0 0 3px rgba(99, 179, 237, 0.2);
+}
+
+.form-control::placeholder {
+    color: #a0aec0;
+}
+
+/* 下拉选择框 */
+.select-control {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%234a5568' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2.5rem;
+}
+
+/* 单选按钮组 */
+.radio-group {
+    display: flex;
+    gap: 1.5rem;
+    padding: 0.3rem 0;
+}
+
+.radio-label {
+    color: #4a5568;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+input[type="radio"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: #4a90e2;
+}
+
+/* 错误提示 */
+.error-message {
+    color: #e53e3e;
+    font-size: 0.85rem;
+    margin-top: 0.3rem;
+    display: none;
+    transition: opacity 0.3s ease;
+}
+
+/* 条款区域 */
+.terms-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    margin: 1.5rem 0 1.8rem;
+}
+
+.terms-checkbox {
+    margin-top: 0.25rem;
+    width: 1rem;
+    height: 1rem;
+    accent-color: #4a90e2;
+}
+
+.terms-label {
+    color: #4a5568;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+/* 链接样式 */
+.link {
+    color: #4a90e2;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.link:hover {
+    color: #3182ce;
+    text-decoration: underline;
+}
+
+/* 提交按钮 */
+.submit-btn {
+    width: 100%;
+    padding: 1rem;
+    background: #4a90e2;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.submit-btn:hover {
+    background: #3182ce;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(74, 144, 226, 0.3);
+}
+
+.submit-btn:active {
+    transform: translateY(0);
+}
+
+/* 登录提示 */
+.login-prompt {
+    text-align: center;
+    color: #4a5568;
+    margin: 1.5rem 0 0;
+    font-size: 0.95rem;
+}
+
+.login-link {
+    font-weight: 500;
+}
+
+/* 响应式调整 */
+@media (max-width: 600px) {
+    .register-header {
+        padding: 1.5rem;
+    }
+
+    .auth-form {
+        padding: 1.5rem;
+    }
+
+    .radio-group {
+        flex-wrap: wrap;
+    }
+}
+</style>
+
+<!-- 前端验证JS（保持不变） -->
+<script>
+// 用户名长度验证
+const username = document.getElementById('username');
+const usernameTip = document.getElementById('usernameTip');
+username.addEventListener('input', () => {
+    if (username.value.length < 8 || username.value.length > 10) {
+        usernameTip.style.display = 'inline';
+    } else {
+        usernameTip.style.display = 'none';
+    }
+});
+
+// 密码一致性验证
+const password = document.getElementById('password');
+const confirmPassword = document.getElementById('confirm_password');
+const passwordTip = document.getElementById('passwordTip');
+confirmPassword.addEventListener('input', () => {
+    if (password.value !== confirmPassword.value) {
+        passwordTip.style.display = 'inline';
+    } else {
+        passwordTip.style.display = 'none';
+    }
+});
+
+// 表单提交前最终验证
+const form = document.getElementById('registerForm');
+form.addEventListener('submit', (e) => {
+    if (password.value !== confirmPassword.value) {
+        e.preventDefault(); // 阻止提交
+        alert('两次密码不一致，请重新输入');
+    }
+    if (username.value.length < 8 || username.value.length > 10) {
+        e.preventDefault();
+        alert('用户名长度需为8-10位');
+    }
+});
+</script>
+{% endblock %}

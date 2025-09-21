@@ -1,0 +1,515 @@
+{% extends "base.html" %}
+{% block title %}图片墙 - BBS论坛{% endblock %}
+{% block content %}
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图片墙应用</title>
+  <!-- 引入Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入Font Awesome -->
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+
+  <!-- 配置Tailwind自定义主题 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#EC4899',
+            dark: '#1E293B',
+            light: '#F8FAFC'
+          },
+          fontFamily: {
+            inter: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .masonry-grid {
+        column-count: 1;
+        column-gap: 1rem;
+      }
+      @screen md {
+        .masonry-grid {
+          column-count: 2;
+        }
+      }
+      @screen lg {
+        .masonry-grid {
+          column-count: 3;
+        }
+      }
+      @screen xl {
+        .masonry-grid {
+          column-count: 4;
+        }
+      }
+      .masonry-item {
+        break-inside: avoid;
+        margin-bottom: 1rem;
+      }
+      .img-hover {
+        @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
+      }
+      .btn-effect {
+        @apply transform transition-all duration-200 hover:scale-105 active:scale-95;
+      }
+      .modal-enter {
+        animation: modalFadeIn 0.3s ease-out forwards;
+      }
+      .modal-exit {
+        animation: modalFadeOut 0.3s ease-in forwards;
+      }
+      @keyframes modalFadeIn {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes modalFadeOut {
+        from { opacity: 1; transform: scale(1); }
+        to { opacity: 0; transform: scale(0.95); }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 font-inter text-dark min-h-screen">
+  <!-- 顶部导航栏 -->
+  <header class="bg-white shadow-md sticky top-0 z-50 transition-all duration-300">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <h1 class="text-[clamp(1.5rem,3vw,2.5rem)] font-bold text-primary flex items-center">
+        <i class="fa fa-th-large mr-2"></i>
+        <span>图片墙</span>
+      </h1>
+
+      <!-- 上传按钮 -->
+      <button id="uploadBtn" class="bg-primary hover:bg-primary/90 text-white px-6 py-2 rounded-full shadow flex items-center btn-effect">
+        <i class="fa fa-upload mr-2"></i>
+        <span>上传图片</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主内容区 - 图片墙 -->
+  <main class="container mx-auto px-4 py-8">
+    <div id="gallery" class="masonry-grid">
+      <!-- 图片项将通过JS动态添加 -->
+      <!-- 示例图片 -->
+      <div class="masonry-item">
+        <div class="bg-white rounded-xl overflow-hidden shadow-md img-hover relative group">
+          <img src="https://picsum.photos/seed/img1/600/400" alt="风景照片" class="w-full h-auto">
+          <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
+            <h3 class="font-semibold text-lg">山间美景</h3>
+          </div>
+          <div class="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button class="view-btn bg-white/80 hover:bg-white p-2 rounded-full shadow btn-effect" data-img="https://picsum.photos/seed/img1/600/400" data-name="山间美景">
+              <i class="fa fa-eye text-dark"></i>
+            </button>
+            <button class="like-btn bg-white/80 hover:bg-white p-2 rounded-full shadow btn-effect">
+              <i class="fa fa-heart-o text-secondary"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="masonry-item">
+        <div class="bg-white rounded-xl overflow-hidden shadow-md img-hover relative group">
+          <img src="https://picsum.photos/seed/img2/600/800" alt="城市夜景" class="w-full h-auto">
+          <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
+            <h3 class="font-semibold text-lg">城市夜景</h3>
+          </div>
+          <div class="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button class="view-btn bg-white/80 hover:bg-white p-2 rounded-full shadow btn-effect" data-img="https://picsum.photos/seed/img2/600/800" data-name="城市夜景">
+              <i class="fa fa-eye text-dark"></i>
+            </button>
+            <button class="like-btn bg-white/80 hover:bg-white p-2 rounded-full shadow btn-effect">
+              <i class="fa fa-heart text-secondary"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="masonry-item">
+        <div class="bg-white rounded-xl overflow-hidden shadow-md img-hover relative group">
+          <img src="https://picsum.photos/seed/img3/600/500" alt="海洋风光" class="w-full h-auto">
+          <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
+            <h3 class="font-semibold text-lg">海洋风光</h3>
+          </div>
+          <div class="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button class="view-btn bg-white/80 hover:bg-white p-2 rounded-full shadow btn-effect" data-img="https://picsum.photos/seed/img3/600/500" data-name="海洋风光">
+              <i class="fa fa-eye text-dark"></i>
+            </button>
+            <button class="like-btn bg-white/80 hover:bg-white p-2 rounded-full shadow btn-effect">
+              <i class="fa fa-heart-o text-secondary"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 空状态提示 -->
+    <div id="emptyState" class="hidden text-center py-16">
+      <i class="fa fa-picture-o text-6xl text-gray-300 mb-4"></i>
+      <p class="text-gray-500 text-lg">还没有图片，点击上传按钮添加吧！</p>
+    </div>
+  </main>
+
+  <!-- 上传图片弹窗 -->
+  <div id="uploadModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl w-full max-w-md mx-4 p-6 transform transition-all modal-enter">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold text-dark">上传图片</h2>
+        <button id="closeModal" class="text-gray-500 hover:text-gray-700 btn-effect">
+          <i class="fa fa-times text-xl"></i>
+        </button>
+      </div>
+
+      <form id="uploadForm" class="space-y-4">
+        <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors cursor-pointer" id="dropArea">
+          <input type="file" id="fileInput" accept="image/*" class="hidden">
+          <i class="fa fa-cloud-upload text-4xl text-gray-400 mb-2"></i>
+          <p class="text-gray-500">点击或拖拽图片到这里上传</p>
+          <p class="text-gray-400 text-sm mt-1">支持 JPG、PNG、GIF 格式</p>
+          <img id="previewImg" src="" alt="预览图" class="hidden mt-4 max-h-48 mx-auto rounded-md">
+        </div>
+
+        <div>
+          <label for="imageName" class="block text-sm font-medium text-gray-700 mb-1">图片名称 <span class="text-red-500">*</span></label>
+          <input type="text" id="imageName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition" placeholder="请输入图片名称">
+          <p id="nameError" class="text-red-500 text-sm mt-1 hidden">图片名称不能为空</p>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" id="cancelUpload" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition btn-effect">取消</button>
+          <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition btn-effect">确定</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 图片预览层 -->
+  <div id="imageViewer" class="fixed inset-0 bg-black/90 z-50 hidden items-center justify-center p-4">
+    <div class="relative max-w-4xl w-full">
+      <h3 id="viewerTitle" class="text-white text-xl font-medium mb-2 text-center"></h3>
+      <!-- 为大图添加指针样式，提示可点击关闭 -->
+      <img id="viewerImage" src="" alt="大图预览" class="max-h-[80vh] max-w-full mx-auto cursor-pointer">
+      <button id="likeInViewer" class="absolute bottom-2 right-2 bg-white/20 hover:bg-white/30 p-3 rounded-full backdrop-blur-sm btn-effect">
+        <i class="fa fa-heart-o text-white text-xl"></i>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // DOM元素
+    const uploadBtn = document.getElementById('uploadBtn');
+    const uploadModal = document.getElementById('uploadModal');
+    const closeModal = document.getElementById('closeModal');
+    const cancelUpload = document.getElementById('cancelUpload');
+    const uploadForm = document.getElementById('uploadForm');
+    const dropArea = document.getElementById('dropArea');
+    const fileInput = document.getElementById('fileInput');
+    const previewImg = document.getElementById('previewImg');
+    const imageName = document.getElementById('imageName');
+    const nameError = document.getElementById('nameError');
+    const gallery = document.getElementById('gallery');
+    const emptyState = document.getElementById('emptyState');
+    const imageViewer = document.getElementById('imageViewer');
+    const viewerImage = document.getElementById('viewerImage');
+    const viewerTitle = document.getElementById('viewerTitle');
+    const likeInViewer = document.getElementById('likeInViewer');
+
+    // 当前预览的图片元素
+    let currentImageElement = null;
+
+    // 检查图片墙是否为空
+    function checkEmptyState() {
+      const items = gallery.querySelectorAll('.masonry-item');
+      if (items.length === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+      }
+    }
+
+    // 打开上传弹窗
+    uploadBtn.addEventListener('click', () => {
+      uploadModal.classList.remove('hidden');
+      // 重置表单
+      uploadForm.reset();
+      previewImg.classList.add('hidden');
+      previewImg.src = '';
+      nameError.classList.add('hidden');
+      // 添加动画类
+      setTimeout(() => {
+        const modalContent = uploadModal.querySelector('div[class*="rounded-2xl"]');
+        modalContent.classList.remove('modal-exit');
+        modalContent.classList.add('modal-enter');
+      }, 10);
+    });
+
+    // 关闭上传弹窗
+    function closeUploadModal() {
+      const modalContent = uploadModal.querySelector('div[class*="rounded-2xl"]');
+      modalContent.classList.remove('modal-enter');
+      modalContent.classList.add('modal-exit');
+      // 等待动画完成后隐藏
+      setTimeout(() => {
+        uploadModal.classList.add('hidden');
+      }, 300);
+    }
+
+    closeModal.addEventListener('click', closeUploadModal);
+    cancelUpload.addEventListener('click', closeUploadModal);
+
+    // 点击弹窗外部关闭
+    uploadModal.addEventListener('click', (e) => {
+      if (e.target === uploadModal) {
+        closeUploadModal();
+      }
+    });
+
+    // 处理文件上传区域点击
+    dropArea.addEventListener('click', () => {
+      fileInput.click();
+    });
+
+    // 处理拖拽上传
+    dropArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropArea.classList.add('border-primary', 'bg-primary/5');
+    });
+
+    dropArea.addEventListener('dragleave', () => {
+      dropArea.classList.remove('border-primary', 'bg-primary/5');
+    });
+
+    dropArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropArea.classList.remove('border-primary', 'bg-primary/5');
+
+      if (e.dataTransfer.files.length) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    // 处理文件选择
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files.length) {
+        handleFile(fileInput.files[0]);
+      }
+    });
+
+    // 处理文件预览
+    function handleFile(file) {
+      if (!file.type.startsWith('image/')) {
+        alert('请上传图片文件');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        previewImg.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 表单提交处理
+    uploadForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const name = imageName.value.trim();
+      const imageSrc = previewImg.src;
+
+      // 验证
+      if (!name) {
+        nameError.classList.remove('hidden');
+        return;
+      }
+
+      if (!imageSrc) {
+        alert('请先选择图片');
+        return;
+      }
+
+      // 添加图片到图片墙
+      addImageToGallery(imageSrc, name);
+
+      // 关闭弹窗
+      closeUploadModal();
+    });
+
+    // 添加图片到图片墙
+    function addImageToGallery(src, name) {
+      const masonryItem = document.createElement('div');
+      masonryItem.className = 'masonry-item';
+
+      masonryItem.innerHTML = `
+        <div class="bg-white rounded-xl overflow-hidden shadow-md img-hover relative group">
+          <img src="${src}" alt="${name}" class="w-full h-auto">
+          <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 text-white">
+            <h3 class="font-semibold text-lg">${name}</h3>
+          </div>
+          <div class="absolute top-3 right-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button class="view-btn bg-white/80 hover:bg-white p-2 rounded-full shadow btn-effect" data-img="${src}" data-name="${name}">
+              <i class="fa fa-eye text-dark"></i>
+            </button>
+            <button class="like-btn bg-white/80 hover:bg-white p-2 rounded-full shadow btn-effect">
+              <i class="fa fa-heart-o text-secondary"></i>
+            </button>
+          </div>
+        </div>
+      `;
+
+      // 添加到画廊开头
+      gallery.insertBefore(masonryItem, gallery.firstChild);
+
+      // 绑定查看和点赞事件
+      bindEventsToImage(masonryItem);
+
+      // 检查空状态
+      checkEmptyState();
+
+      // 添加入场动画
+      masonryItem.style.opacity = '0';
+      masonryItem.style.transform = 'translateY(20px)';
+      setTimeout(() => {
+        masonryItem.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+        masonryItem.style.opacity = '1';
+        masonryItem.style.transform = 'translateY(0)';
+      }, 10);
+    }
+
+    // 为图片绑定事件
+    function bindEventsToImage(element) {
+      const viewBtn = element.querySelector('.view-btn');
+      const likeBtn = element.querySelector('.like-btn');
+
+      // 查看图片
+      viewBtn.addEventListener('click', () => {
+        const imgSrc = viewBtn.getAttribute('data-img');
+        const imgName = viewBtn.getAttribute('data-name');
+
+        // 记录当前图片元素用于同步点赞状态
+        currentImageElement = element;
+
+        // 更新预览层
+        viewerImage.src = imgSrc;
+        viewerTitle.textContent = imgName;
+
+        // 更新预览层点赞状态
+        const isLiked = likeBtn.querySelector('i').classList.contains('fa-heart');
+        updateViewerLikeState(isLiked);
+
+        // 显示预览层
+        imageViewer.classList.remove('hidden');
+        imageViewer.classList.add('flex');
+
+        // 防止页面滚动
+        document.body.style.overflow = 'hidden';
+      });
+
+      // 点赞功能
+      likeBtn.addEventListener('click', () => {
+        const icon = likeBtn.querySelector('i');
+        if (icon.classList.contains('fa-heart-o')) {
+          icon.classList.remove('fa-heart-o');
+          icon.classList.add('fa-heart');
+          // 添加点赞动画
+          likeBtn.classList.add('animate-pulse');
+          setTimeout(() => {
+            likeBtn.classList.remove('animate-pulse');
+          }, 500);
+        } else {
+          icon.classList.remove('fa-heart');
+          icon.classList.add('fa-heart-o');
+        }
+      });
+    }
+
+    // 更新预览层点赞状态
+    function updateViewerLikeState(isLiked) {
+      const icon = likeInViewer.querySelector('i');
+      if (isLiked) {
+        icon.classList.remove('fa-heart-o');
+        icon.classList.add('fa-heart');
+      } else {
+        icon.classList.remove('fa-heart');
+        icon.classList.add('fa-heart-o');
+      }
+    }
+
+    // 预览层点赞
+    likeInViewer.addEventListener('click', () => {
+      if (!currentImageElement) return;
+
+      const likeBtn = currentImageElement.querySelector('.like-btn');
+      const icon = likeBtn.querySelector('i');
+      const isLiked = icon.classList.contains('fa-heart');
+
+      // 切换点赞状态
+      if (isLiked) {
+        icon.classList.remove('fa-heart');
+        icon.classList.add('fa-heart-o');
+        updateViewerLikeState(false);
+      } else {
+        icon.classList.remove('fa-heart-o');
+        icon.classList.add('fa-heart');
+        updateViewerLikeState(true);
+        // 添加点赞动画
+        likeInViewer.classList.add('animate-pulse');
+        setTimeout(() => {
+          likeInViewer.classList.remove('animate-pulse');
+        }, 500);
+      }
+    });
+
+    // 点击大图关闭预览
+    viewerImage.addEventListener('click', () => {
+      imageViewer.classList.remove('flex');
+      imageViewer.classList.add('hidden');
+      document.body.style.overflow = '';
+      currentImageElement = null;
+    });
+
+    // 点击预览层背景关闭
+    imageViewer.addEventListener('click', (e) => {
+      if (e.target === imageViewer) {
+        imageViewer.classList.remove('flex');
+        imageViewer.classList.add('hidden');
+        document.body.style.overflow = '';
+        currentImageElement = null;
+      }
+    });
+
+    // 初始化已存在的图片事件
+    document.querySelectorAll('.masonry-item').forEach(item => {
+      bindEventsToImage(item);
+    });
+
+    // 初始化检查空状态
+    checkEmptyState();
+
+    // 滚动时导航栏效果
+    window.addEventListener('scroll', () => {
+      const header = document.querySelector('header');
+      if (window.scrollY > 10) {
+        header.classList.add('py-2');
+        header.classList.remove('py-4');
+      } else {
+        header.classList.add('py-4');
+        header.classList.remove('py-2');
+      }
+    });
+  </script>
+</body>
+</html>
+{% endblock %}
